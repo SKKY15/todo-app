@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+<style>
+     body {
+        background-color: #E7EEFF;
+     }
+        .container {
+            width: 80%;
+            margin: auto;
+            text-align: center;
+        }
+        .container p:first-child {
+            font-size: 42px;
+            font-weight: bold;
+            margin-bottom: 0;
+            font-style: italic;
+            font-family: 'Times New Roman', Times, serif;
+        }
+        .container p:last-child {
+            font-size: 18px;
+            color: #4f39f6;
+        }
+        .sec_container {
+            width: 80%;
+            margin: auto;
+            display: flex;
+            justify-content: center;
+            margin-top: 20px;
+            gap: 20px;
+        }
+        .sec_container input {
+            width: 50%;
+            padding: 20px;
+            border: 1px solid #00000120;
+            border-radius: 20px;
+            font-size: 16px;
+            outline: none;
+            background-color: #E7EEFF;
+        }
+        .sec_container button {
+            padding: 20px 30px;
+            border: none;
+            border-radius: 5px;
+            background-color: #4f39f6;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        .sec_container button:hover {
+            background-color: #3b2abf;
+        }
+        .task_filter {
+            width: 50%;
+            margin: auto;
+            display: flex;
+            justify-content: space-evenly;
+            gap: 20px;
+            margin-top: 20px;
+            background-color: #FFF;
+            padding: 5px;
+            border-radius: 5px;
+        }
+        .task_filter button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            width: 100%;
+            background-color: white;
+            color: #4f39f6;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        .task_filter button.active {
+            background-color: #4f39f6;
+            color: white;
+        }   
+        .th_container {
+            width: 50%;
+            min-height: 50px;
+            margin: auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            border-radius: 5px;
+            background-color: #FFF;
+            margin-top: 20px;
+            padding: 10px;
+        }
+        .tasks > span {
+            font-size: 20px;
+        }
+        .clear {
+            cursor: pointer;
+            width: 50%;
+            margin: auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 20px;
+        
+        }
+        .tasks .delete {
+        display: none;
+        }
+
+        .tasks:hover .delete {
+            display: block;
+            color: red;
+        }
+</style>
+<body>
+    <div class="container">
+        <p>To-Do List</p>
+        <p>organize your tasks efficiently</p>
+    </div>
+    <form id="taskForm">
+        <div class="sec_container">
+            <input type="text" name="task" id="task" placeholder="whats your plan?" autocomplete="off" autofocus required>
+            <button type="submit"> <i class="fas fa-plus"></i> Add</button>
+        </div>
+    </form>
+    <div class="task_filter">
+        <button data-filter="all" class="active">All (<%= tasks.length %>)</button>
+        <button data-filter="active">Active (<%= tasks.filter(t => !t.completed).length %>)</button>
+        <button data-filter="completed">Completed (<%= tasks.filter(t => t.completed).length %>)</button>
+    </div>
+    <div class="th_container">
+        <% if (tasks.length <= 0) { %>
+            <p class="empty-msg" style="margin-top: 20px; color: grey; font-style: italic;">No tasks yet, add a task to get started!</p>
+        <% } else { %>
+                <% for (let index = 0; index < tasks.length; index++) {
+                    const task = tasks[index]; 
+                    %>
+                    <div data-completed="<%= task.completed %>" class="tasks" style="display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px;">
+    
+                    <input type="checkbox"
+                        class="toggle"
+                        <%= task.completed ? "checked" : "" %>
+                        data-id="<%= task._id %>">
+
+                    <span style="<%= task.completed ? 'text-decoration: line-through; color: gray;' : '' %>">
+                        <%= task.text %>
+                    </span>
+
+                   <button class="delete"
+                            data-id="<%= task._id %>"
+                            style="margin-left: auto; background-color: transparent; border: none; color: grey; cursor: pointer;">
+                            <i class="fas fa-trash"></i>
+                    </button>
+
+                    </div>
+               <% } %>
+           <% } %>
+
+    </div>
+    <div  class="clear">
+        <p class="clear-btn" style="margin-top: 20px; color: #4f39f6; font-style: italic;"> Clear Completed Tasks (<%= tasks.filter(t => t.completed).length %>)</p>
+    </div>
+</body>
+<script src="/script.js"></script>
+</html>
