@@ -2,11 +2,50 @@ const express = require('express');
 const app = express();
 const mongoose = require("mongoose");
 const task = require("./models/task");
+const users = require('./models/user');
 const helmet = require("helmet");
-const ejs = require('ejs')
+const bcrypt = require('bcrypt');
+const session = require("express-session");
 require("dotenv").config();
 
-app.use(helmet());
+const saltRounds = 10;
+
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+app.use(session({
+    secret: process.env.SESSION_SECRET,
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+        maxAge: 1000 * 3600 * 24 * 7
+    }
+}));
+
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'", "https://cdn.jsdelivr.net"],
+        styleSrc: [
+          "'self'",
+          "https://cdn.jsdelivr.net",
+          "https://cdnjs.cloudflare.com",
+          "'unsafe-inline'"
+        ],
+        fontSrc: [
+          "'self'",
+          "https://cdnjs.cloudflare.com",
+          "data:"
+        ],
+        imgSrc: ["'self'", "data:"]
+      }
+    }
+  })
+);
+
+app.use(requireLogin);
 
 mongoose.connect(process.env.MONGO_URI)
     .then(() => console.log("Connected to MongoDB"))
@@ -14,17 +53,18 @@ mongoose.connect(process.env.MONGO_URI)
 
 app.set('view engine', 'ejs');
 app.use(express.static("public"));
-app.use(express.urlencoded({ extended: true }));
-const PORT = process.env.PORT || 3000;
 
+const PORT = process.env.PORT || 3000;
 
 app.get("/", async (req, res) => {
     try {
-        const tasks = await task.find({});
-        res.render("index", { tasks });
-    } catch (e) {
-        console.log(e)
-        res.render("error", { message: "Failed to load tasks. Please try again later.", code: 500 });
+        const tasks = await task.find({username : req.session.user?.username || null}).sort({ createdAt: -1 });
+        res.render("index", { 
+            tasks,
+            user: req.session.user || null
+        });
+    } catch {
+        res.render("error", { message: "Failed to load tasks.", code: 500 });
     }
 });
 
@@ -36,11 +76,10 @@ app.post("/add", async (req, res) => {
             return res.json({ success: false });
         }
 
-        const newTask = await task.create({ text });
+        const newTask = await task.create({ username: req.session.user.username, text });
 
         res.json({ success: true, task: newTask });
-    } catch (err) {
-        console.log(err);
+    } catch {
         res.status(500).json({ success: false });
     }
 });
@@ -63,8 +102,7 @@ app.post("/toggle/:id", async (req, res) => {
         await taskToToggle.save();
 
         res.json({ success: true, completed: taskToToggle.completed });
-    } catch (err) {
-        console.log(err);
+    } catch {
         res.status(500).json({ success: false });
     }
 });
@@ -78,10 +116,8 @@ app.post("/delete/:id", async (req, res) => {
         }
 
         await task.findByIdAndDelete(id);
-
         res.json({ success: true });
-    } catch (err) {
-        console.log(err);
+    } catch {
         res.status(500).json({ success: false });
     }
 });
@@ -90,15 +126,84 @@ app.post("/clear", async (req, res) => {
     try {
         await task.deleteMany({ completed: true });
         res.json({ success: true });
-    } catch (err) {
-        console.log(err);
+    } catch {
         res.status(500).json({ success: false });
     }
+});
+
+app.post("/login", async (req, res) => {
+    const { username, password } = req.body;
+
+    if (!username || !password) {
+        return res.status(400).json({ success: false });
+    }
+
+    try {
+        let existingUser = await users.findOne({ username });
+
+        if (!existingUser) {
+            const hashedPassword = await bcrypt.hash(password, saltRounds);
+
+            const newUser = await users.create({
+                username,
+                password: hashedPassword
+            });
+
+            req.session.user = { username };
+
+            return res.json({
+                success: true,
+                user: {
+                    id: newUser._id,
+                    username: newUser.username
+                }
+            });
+        }
+
+        const match = await bcrypt.compare(password, existingUser.password);
+
+        if (!match) {
+            return res.status(401).json({ success: false });
+        }
+
+        req.session.user = { username };
+
+        return res.json({
+            success: true,
+            user: {
+                id: existingUser._id,
+                username: existingUser.username
+            }
+        });
+    } catch {
+        return res.status(500).json({ success: false });
+    }
+});
+
+app.post("/logout", (req, res) => {
+    req.session.destroy(err => {
+        if (err) {
+            return res.status(500).json({ success: false });
+        }
+
+        res.clearCookie("connect.sid");
+        return res.json({ success: true });
+    });
 });
 
 app.use((req, res) => {
     res.render("error", { message: "Page Not Found.", code: 404 });
 });
+
+function requireLogin(req, res, next) {
+    if (req.path === "/login") return next();
+
+    if (req.method === "POST" && !req.session.user) {
+        return res.status(401).json({ success: false });
+    }
+
+    next();
+}
 
 if (require.main === module) {
     app.listen(PORT, () => console.log(`Server running on port ${PORT}`));

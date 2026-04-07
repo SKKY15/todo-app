@@ -4,7 +4,6 @@ function getTasks() {
     return document.querySelectorAll(".tasks");
 }
 
-
 function updateCounts() {
     const tasks = getTasks();
 
@@ -19,12 +18,11 @@ function updateCounts() {
     buttons[2].innerText = `Completed (${completed})`;
 }
 
-
 function updateClearButton() {
     const tasks = getTasks();
     const completed = [...tasks].filter(t => t.dataset.completed === "true").length;
-
     const clearBtn = document.querySelector(".clear-btn");
+
     if (!clearBtn) return;
 
     if (completed === 0) {
@@ -35,13 +33,10 @@ function updateClearButton() {
     }
 }
 
-
 function updateEmptyState() {
     const container = document.querySelector(".th_container");
     const tasks = getTasks();
-
     const visibleTasks = [...tasks].filter(t => t.style.display !== "none");
-
     let emptyMsg = container.querySelector(".empty-msg");
 
     if (visibleTasks.length === 0) {
@@ -59,12 +54,29 @@ function updateEmptyState() {
             }
 
             container.appendChild(p);
+        } else {
+            if (currentFilter === "completed") {
+                emptyMsg.innerText = "No tasks completed yet";
+            } else if (currentFilter === "active") {
+                emptyMsg.innerText = "No active tasks";
+            } else {
+                emptyMsg.innerText = "No tasks yet, add a task to get started!";
+            }
         }
     } else {
         if (emptyMsg) emptyMsg.remove();
     }
 }
 
+function closeModal() {
+    modal.style.display = "none";
+    overlay.style.display = "none";
+}
+
+function openModal() {
+    modal.style.display = "block";
+    overlay.style.display = "block";
+}
 
 const filterButtons = document.querySelectorAll(".task_filter button");
 
@@ -80,11 +92,9 @@ filterButtons.forEach(button => {
 
             if (currentFilter === "all") {
                 task.style.display = "flex";
-            } 
-            else if (currentFilter === "active") {
+            } else if (currentFilter === "active") {
                 task.style.display = completed ? "none" : "flex";
-            } 
-            else if (currentFilter === "completed") {
+            } else {
                 task.style.display = completed ? "flex" : "none";
             }
         });
@@ -93,126 +103,287 @@ filterButtons.forEach(button => {
     });
 });
 
-
-document.addEventListener("click", async (e) => {
-
-    
+document.addEventListener("click", async e => {
     const deleteBtn = e.target.closest(".delete");
     if (deleteBtn) {
         const taskDiv = deleteBtn.closest(".tasks");
         const id = deleteBtn.dataset.id;
 
-        const res = await fetch(`/delete/${id}`, { method: "POST" });
-        const data = await res.json();
+        try {
+            const res = await fetch(`/delete/${id}`, { method: "POST" });
+            const data = await res.json();
 
-        if (data.success) {
-            taskDiv.remove();
-            updateCounts();
-            updateClearButton();
-            updateEmptyState();
+            if (data.success) {
+                taskDiv.remove();
+                updateCounts();
+                updateClearButton();
+                updateEmptyState();
+
+                iziToast.success({
+                    title: "Success",
+                    message: "Task deleted",
+                    position: "topRight",
+                    timeout: 2000
+                });
+            } else {
+                iziToast.error({
+                    title: "Error",
+                    message: "Failed to delete task",
+                    position: "topRight",
+                    timeout: 2000
+                });
+            }
+        } catch {
+            iziToast.error({
+                title: "Error",
+                message: "Server error",
+                position: "topRight",
+                timeout: 2000
+            });
         }
+
         return;
     }
 
-    
     const clearBtn = e.target.closest(".clear-btn");
     if (clearBtn) {
-        if (!confirm("Clear all completed tasks?")) return;
+        try {
+            const res = await fetch("/clear", { method: "POST" });
+            const data = await res.json();
 
-        const res = await fetch("/clear", { method: "POST" });
-        const data = await res.json();
+            if (data.success) {
+                getTasks().forEach(task => {
+                    if (task.dataset.completed === "true") {
+                        task.remove();
+                    }
+                });
 
-        if (data.success) {
-            getTasks().forEach(task => {
-                if (task.dataset.completed === "true") {
-                    task.remove();
-                }
+                updateCounts();
+                updateClearButton();
+                updateEmptyState();
+
+                iziToast.success({
+                    title: "Success",
+                    message: "Completed tasks cleared",
+                    position: "topRight",
+                    timeout: 2000
+                });
+            } else {
+                iziToast.error({
+                    title: "Error",
+                    message: "Failed to clear tasks",
+                    position: "topRight",
+                    timeout: 2000
+                });
+            }
+        } catch {
+            iziToast.error({
+                title: "Error",
+                message: "Server error",
+                position: "topRight",
+                timeout: 2000
             });
-
-            updateCounts();
-            updateClearButton();
-            updateEmptyState();
         }
+
         return;
     }
 });
 
-
-document.addEventListener("change", async (e) => {
+document.addEventListener("change", async e => {
     const checkbox = e.target.closest(".toggle");
     if (!checkbox) return;
 
     const id = checkbox.dataset.id;
 
-    const res = await fetch(`/toggle/${id}`, { method: "POST" });
-    const data = await res.json();
+    try {
+        const res = await fetch(`/toggle/${id}`, { method: "POST" });
+        const data = await res.json();
 
-    if (data.success) {
-        const taskDiv = checkbox.closest(".tasks");
-        const span = checkbox.nextElementSibling;
+        if (data.success) {
+            const taskDiv = checkbox.closest(".tasks");
+            const span = checkbox.nextElementSibling;
 
-        if (data.completed) {
-            span.style.textDecoration = "line-through";
-            span.style.color = "gray";
-            taskDiv.dataset.completed = "true";
+            if (data.completed) {
+                span.style.textDecoration = "line-through";
+                span.style.color = "gray";
+                taskDiv.dataset.completed = "true";
+            } else {
+                span.style.textDecoration = "none";
+                span.style.color = "black";
+                taskDiv.dataset.completed = "false";
+            }
+
+            if (currentFilter === "active" && data.completed) {
+                taskDiv.style.display = "none";
+            } else if (currentFilter === "completed" && !data.completed) {
+                taskDiv.style.display = "none";
+            } else {
+                taskDiv.style.display = "flex";
+            }
+
+            updateCounts();
+            updateClearButton();
+            updateEmptyState();
         } else {
-            span.style.textDecoration = "none";
-            span.style.color = "black";
-            taskDiv.dataset.completed = "false";
+            iziToast.error({
+                title: "Error",
+                message: "Failed to update task",
+                position: "topRight",
+                timeout: 2000
+            });
         }
-
-        updateCounts();
-        updateClearButton();
-        updateEmptyState();
+    } catch {
+        iziToast.error({
+            title: "Error",
+            message: "Server error",
+            position: "topRight",
+            timeout: 2000
+        });
     }
 });
-
 
 const form = document.getElementById("taskForm");
 const input = document.getElementById("task");
 const container = document.querySelector(".th_container");
 
-form.addEventListener("submit", async (e) => {
+form.addEventListener("submit", async e => {
     e.preventDefault();
 
     const text = input.value.trim();
     if (!text) return;
 
-    const res = await fetch("/add", {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/x-www-form-urlencoded"
-        },
-        body: `task=${encodeURIComponent(text)}`
-    });
+    try {
+        const res = await fetch("/add", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded"
+            },
+            body: `task=${encodeURIComponent(text)}`
+        });
 
-    const data = await res.json();
+        const data = await res.json();
 
-    if (data.success) {
-        const task = data.task;
+        if (data.success) {
+            const task = data.task;
+            const emptyMsg = container.querySelector(".empty-msg");
+            if (emptyMsg) emptyMsg.remove();
 
-        const div = document.createElement("div");
-        div.className = "tasks";
-        div.setAttribute("data-completed", "false");
-        div.style = "display:flex;align-items:center;gap:10px;width:100%;padding:10px;";
+            const div = document.createElement("div");
+            div.className = "tasks";
+            div.setAttribute("data-completed", "false");
+            div.style = "display:flex;align-items:center;gap:10px;width:100%;padding:10px;";
 
-        div.innerHTML = `
-            <input type="checkbox" class="toggle" data-id="${task._id}">
-            <span>${task.text}</span>
-            <button class="delete" data-id="${task._id}" style="margin-left:auto;background:transparent;border:none;color:grey;cursor:pointer;">
-                <i class="fas fa-trash"></i>
-            </button>
-        `;
+            div.innerHTML = `
+                <input type="checkbox" class="toggle" data-id="${task._id}">
+                <span>${task.text}</span>
+                <button class="delete" data-id="${task._id}" style="margin-left:auto;background-color:transparent;border:none;color:grey;cursor:pointer;">
+                    <i class="fas fa-trash"></i>
+                </button>
+            `;
 
-        container.appendChild(div);
-        input.value = "";
+            if (currentFilter === "completed") {
+                div.style.display = "none";
+            }
 
-        updateCounts();
-        updateClearButton();
-        updateEmptyState();
+            container.appendChild(div);
+            input.value = "";
+
+            updateCounts();
+            updateClearButton();
+            updateEmptyState();
+
+            iziToast.success({
+                title: "Success",
+                message: "Task added successfully",
+                position: "topRight",
+                timeout: 2000
+            });
+        } else {
+            iziToast.error({
+                title: "Error",
+                message: "You must be logged in to add tasks",
+                position: "topRight",
+                timeout: 2000
+            });
+        }
+    } catch {
+        iziToast.error({
+            title: "Error",
+            message: "Server error",
+            position: "topRight",
+            timeout: 2000
+        });
     }
 });
 
+const loginBtn = document.querySelector(".loginBtn");
+const modal = document.getElementById("loginModal");
+const overlay = document.getElementById("overlay");
+const closeBtn = document.querySelector(".closeBtn");
+const loginForm = document.getElementById("loginForm");
+
+loginBtn.addEventListener("click", openModal);
+closeBtn.addEventListener("click", closeModal);
+overlay.addEventListener("click", closeModal);
+
+loginForm.addEventListener("submit", async e => {
+    e.preventDefault();
+
+    const formData = new FormData(loginForm);
+    const data = new URLSearchParams(formData);
+
+    try {
+        const res = await fetch("/login", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded"
+            },
+            body: data
+        });
+
+        const result = await res.json();
+
+        if (result.success) {
+            iziToast.success({
+                title: "Success",
+                message: result.message || "Login successful",
+                position: "topRight",
+                timeout: 3000
+            });
+
+            closeModal();
+            window.location.reload();
+            loginForm.reset();
+        } else {
+            iziToast.error({
+                title: "Error",
+                message: result.message || "Username already exists",
+                position: "topRight",
+                timeout: 3000
+            });
+        }
+    } catch {
+        iziToast.error({
+            title: "Error",
+            message: "Server error",
+            position: "topRight",
+            timeout: 3000
+        });
+    }
+});
+
+loginBtn.addEventListener("click", async () => {
+    if (loginBtn.classList.contains("logout")) {
+        const res = await fetch("/logout", { method: "POST" });
+        const data = await res.json();
+
+        if (data.success) {
+            location.reload();
+        }
+    } else {
+        openModal();
+    }
+});
 
 updateCounts();
 updateClearButton();
