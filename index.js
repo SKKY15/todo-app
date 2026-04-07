@@ -6,6 +6,7 @@ const users = require('./models/user');
 const helmet = require("helmet");
 const bcrypt = require('bcrypt');
 const session = require("express-session");
+const MongoStore = require("connect-mongo");
 require("dotenv").config();
 
 const saltRounds = 10;
@@ -17,6 +18,7 @@ app.use(session({
     secret: process.env.SESSION_SECRET,
     resave: false,
     saveUninitialized: false,
+    store: MongoStore.create({ mongoUrl: process.env.MONGO_URI }),
     cookie: {
         maxAge: 1000 * 3600 * 24 * 7
     }
