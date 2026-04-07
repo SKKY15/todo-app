@@ -6,7 +6,7 @@ const users = require('./models/user');
 const helmet = require("helmet");
 const bcrypt = require('bcrypt');
 const session = require("express-session");
-const MongoStore = require("connect-mongo");
+const MongoStore = require("connect-mongo").default;
 require("dotenv").config();
 
 const saltRounds = 10;
