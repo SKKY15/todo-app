@@ -123,14 +123,14 @@ document.addEventListener("click", async e => {
                     title: "Success",
                     message: "Task deleted",
                     position: "topRight",
-                    timeout: 2000
+                    timeout: 1200
                 });
             } else {
                 iziToast.error({
                     title: "Error",
                     message: "Failed to delete task",
                     position: "topRight",
-                    timeout: 2000
+                    timeout: 1200
                 });
             }
         } catch {
@@ -138,7 +138,7 @@ document.addEventListener("click", async e => {
                 title: "Error",
                 message: "Server error",
                 position: "topRight",
-                timeout: 2000
+                timeout: 1200
             });
         }
 
@@ -166,14 +166,14 @@ document.addEventListener("click", async e => {
                     title: "Success",
                     message: "Completed tasks cleared",
                     position: "topRight",
-                    timeout: 2000
+                    timeout: 1200
                 });
             } else {
                 iziToast.error({
                     title: "Error",
                     message: "Failed to clear tasks",
                     position: "topRight",
-                    timeout: 2000
+                    timeout: 1200
                 });
             }
         } catch {
@@ -181,7 +181,7 @@ document.addEventListener("click", async e => {
                 title: "Error",
                 message: "Server error",
                 position: "topRight",
-                timeout: 2000
+                timeout: 1200
             });
         }
 
@@ -229,7 +229,7 @@ document.addEventListener("change", async e => {
                 title: "Error",
                 message: "Failed to update task",
                 position: "topRight",
-                timeout: 2000
+                timeout: 1200
             });
         }
     } catch {
@@ -237,7 +237,7 @@ document.addEventListener("change", async e => {
             title: "Error",
             message: "Server error",
             position: "topRight",
-            timeout: 2000
+            timeout: 1200
         });
     }
 });
@@ -296,14 +296,14 @@ form.addEventListener("submit", async e => {
                 title: "Success",
                 message: "Task added successfully",
                 position: "topRight",
-                timeout: 2000
+                timeout: 1200
             });
         } else {
             iziToast.error({
                 title: "Error",
                 message: "You must be logged in to add tasks",
                 position: "topRight",
-                timeout: 2000
+                timeout: 1200
             });
         }
     } catch {
@@ -311,7 +311,7 @@ form.addEventListener("submit", async e => {
             title: "Error",
             message: "Server error",
             position: "topRight",
-            timeout: 2000
+            timeout: 1200
         });
     }
 });
@@ -322,7 +322,6 @@ const overlay = document.getElementById("overlay");
 const closeBtn = document.querySelector(".closeBtn");
 const loginForm = document.getElementById("loginForm");
 
-loginBtn.addEventListener("click", openModal);
 closeBtn.addEventListener("click", closeModal);
 overlay.addEventListener("click", closeModal);
 
@@ -352,7 +351,9 @@ loginForm.addEventListener("submit", async e => {
             });
 
             closeModal();
-            window.location.reload();
+            setTimeout(() => {
+                location.reload();
+            }, 1200);
             loginForm.reset();
         } else {
             iziToast.error({
@@ -378,7 +379,9 @@ loginBtn.addEventListener("click", async () => {
         const data = await res.json();
 
         if (data.success) {
-            location.reload();
+            setTimeout(() => {
+                location.reload();
+            }, 1200);
         }
     } else {
         openModal();
